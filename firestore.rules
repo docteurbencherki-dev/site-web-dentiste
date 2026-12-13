@@ -1,0 +1,257 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Primitive & Identity Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'docteur.bencherki@gmail.com';
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        isBootstrappedAdmin() ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // 3. Validation Blueprints
+    function isValidListing(data) {
+      return data.keys().hasAll([
+        'category', 'name', 'wilayaCode', 'wilayaName', 'address', 'phone',
+        'descriptionFr', 'hasDentalChairs', 'verified', 'featured', 'status',
+        'viewsCount', 'contactClicksCount', 'ownerId', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'category', 'name', 'wilayaCode', 'wilayaName', 'commune', 'address',
+        'phone', 'whatsapp', 'email', 'website', 'coordinates',
+        'descriptionFr', 'descriptionAr', 'descriptionEn',
+        'productsFr', 'productsAr', 'productsEn',
+        'hasDentalChairs', 'chairs', 'certifications', 'serviceWilayas',
+        'verified', 'featured', 'status', 'viewsCount', 'contactClicksCount',
+        'ownerId', 'createdAt', 'updatedAt'
+      ]) &&
+      data.category in ['supplier', 'lab', 'repair', 'waste', 'furniture'] &&
+      data.name is string && data.name.size() >= 2 && data.name.size() <= 140 &&
+      data.wilayaCode is string && data.wilayaCode.size() == 2 && data.wilayaCode.matches('^(0[1-9]|[1-4][0-9]|5[0-8])$') &&
+      data.wilayaName is string && data.wilayaName.size() >= 2 && data.wilayaName.size() <= 60 &&
+      (!('commune' in data) || (data.commune is string && data.commune.size() <= 80)) &&
+      data.address is string && data.address.size() >= 4 && data.address.size() <= 240 &&
+      data.phone is string && data.phone.size() >= 6 && data.phone.size() <= 40 &&
+      (!('whatsapp' in data) || (data.whatsapp is string && data.whatsapp.size() <= 40)) &&
+      (!('email' in data) || (data.email is string && data.email.size() <= 120)) &&
+      (!('website' in data) || (data.website is string && data.website.size() <= 200)) &&
+      (!('coordinates' in data) || (data.coordinates is string && data.coordinates.size() <= 60)) &&
+      data.descriptionFr is string && data.descriptionFr.size() >= 5 && data.descriptionFr.size() <= 1000 &&
+      (!('descriptionAr' in data) || (data.descriptionAr is string && data.descriptionAr.size() <= 1000)) &&
+      (!('descriptionEn' in data) || (data.descriptionEn is string && data.descriptionEn.size() <= 1000)) &&
+      (!('productsFr' in data) || (data.productsFr is list && data.productsFr.size() <= 15 && (data.productsFr.size() == 0 || data.productsFr[0] is string))) &&
+      (!('productsAr' in data) || (data.productsAr is list && data.productsAr.size() <= 15 && (data.productsAr.size() == 0 || data.productsAr[0] is string))) &&
+      (!('productsEn' in data) || (data.productsEn is list && data.productsEn.size() <= 15 && (data.productsEn.size() == 0 || data.productsEn[0] is string))) &&
+      data.hasDentalChairs is bool &&
+      (!('chairs' in data) || (data.chairs is list && data.chairs.size() <= 6 && (data.chairs.size() == 0 || data.chairs[0] is map))) &&
+      (!('certifications' in data) || (data.certifications is string && data.certifications.size() <= 200)) &&
+      (!('serviceWilayas' in data) || (data.serviceWilayas is list && data.serviceWilayas.size() <= 58 && (data.serviceWilayas.size() == 0 || data.serviceWilayas[0] is string))) &&
+      data.verified is bool &&
+      data.featured is bool &&
+      data.status in ['published', 'draft', 'archived'] &&
+      data.viewsCount is number && data.viewsCount >= 0 &&
+      data.contactClicksCount is number && data.contactClicksCount >= 0 &&
+      data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidAd(data) {
+      return data.keys().hasAll([
+        'titleFr', 'advertiserName', 'placement', 'targetCategory', 'targetWilaya',
+        'active', 'priority', 'impressions', 'clicks', 'ownerId', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'titleFr', 'titleAr', 'titleEn', 'subtitleFr', 'subtitleAr', 'subtitleEn',
+        'advertiserName', 'placement', 'targetCategory', 'targetWilaya', 'imageUrl',
+        'ctaLabelFr', 'ctaLabelAr', 'ctaLabelEn', 'ctaUrl', 'linkedListingId',
+        'active', 'priority', 'impressions', 'clicks', 'ownerId', 'createdAt', 'updatedAt'
+      ]) &&
+      data.titleFr is string && data.titleFr.size() >= 2 && data.titleFr.size() <= 120 &&
+      (!('titleAr' in data) || (data.titleAr is string && data.titleAr.size() <= 120)) &&
+      (!('titleEn' in data) || (data.titleEn is string && data.titleEn.size() <= 120)) &&
+      (!('subtitleFr' in data) || (data.subtitleFr is string && data.subtitleFr.size() <= 240)) &&
+      (!('subtitleAr' in data) || (data.subtitleAr is string && data.subtitleAr.size() <= 240)) &&
+      (!('subtitleEn' in data) || (data.subtitleEn is string && data.subtitleEn.size() <= 240)) &&
+      data.advertiserName is string && data.advertiserName.size() >= 2 && data.advertiserName.size() <= 120 &&
+      data.placement in ['hero_banner', 'directory_top', 'featured_chair'] &&
+      data.targetCategory in ['all', 'supplier', 'lab', 'repair', 'waste', 'furniture'] &&
+      data.targetWilaya is string && data.targetWilaya.size() >= 2 && data.targetWilaya.size() <= 4 &&
+      (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 500)) &&
+      (!('ctaLabelFr' in data) || (data.ctaLabelFr is string && data.ctaLabelFr.size() <= 60)) &&
+      (!('ctaLabelAr' in data) || (data.ctaLabelAr is string && data.ctaLabelAr.size() <= 60)) &&
+      (!('ctaLabelEn' in data) || (data.ctaLabelEn is string && data.ctaLabelEn.size() <= 60)) &&
+      (!('ctaUrl' in data) || (data.ctaUrl is string && data.ctaUrl.size() <= 300)) &&
+      (!('linkedListingId' in data) || (data.linkedListingId is string && data.linkedListingId.size() <= 128)) &&
+      data.active is bool &&
+      data.priority is number && data.priority >= 0 && data.priority <= 1000 &&
+      data.impressions is number && data.impressions >= 0 &&
+      data.clicks is number && data.clicks >= 0 &&
+      data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidAnalyticsEvent(data) {
+      return data.keys().hasAll(['eventType', 'targetId', 'category', 'wilayaCode', 'language', 'createdAt']) &&
+      data.keys().hasOnly(['eventType', 'targetId', 'category', 'wilayaCode', 'language', 'createdAt']) &&
+      data.eventType in ['directory_view', 'ad_impression', 'ad_click', 'listing_view', 'contact_reveal', 'search_filter'] &&
+      data.targetId is string && data.targetId.size() >= 1 && data.targetId.size() <= 128 &&
+      data.category in ['all', 'supplier', 'lab', 'repair', 'waste', 'furniture'] &&
+      data.wilayaCode is string && data.wilayaCode.size() >= 1 && data.wilayaCode.size() <= 4 &&
+      data.language in ['fr', 'ar', 'en'] &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidSubmission(data) {
+      return data.keys().hasAll([
+        'businessName', 'category', 'wilayaCode', 'address', 'phone',
+        'productsSummary', 'hasDentalChairs', 'status', 'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'businessName', 'category', 'wilayaCode', 'address', 'phone',
+        'email', 'productsSummary', 'hasDentalChairs', 'status', 'createdAt'
+      ]) &&
+      data.businessName is string && data.businessName.size() >= 2 && data.businessName.size() <= 140 &&
+      data.category in ['supplier', 'lab', 'repair', 'waste', 'furniture'] &&
+      data.wilayaCode is string && data.wilayaCode.size() == 2 && data.wilayaCode.matches('^(0[1-9]|[1-4][0-9]|5[0-8])$') &&
+      data.address is string && data.address.size() >= 4 && data.address.size() <= 240 &&
+      data.phone is string && data.phone.size() >= 6 && data.phone.size() <= 40 &&
+      (!('email' in data) || (data.email is string && data.email.size() <= 120)) &&
+      data.productsSummary is string && data.productsSummary.size() >= 4 && data.productsSummary.size() <= 600 &&
+      data.hasDentalChairs is bool &&
+      data.status in ['pending', 'approved', 'rejected'] &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidAdminUser(data, uid) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'createdAt']) &&
+      data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'createdAt']) &&
+      data.uid is string && data.uid == uid && data.uid.size() <= 128 &&
+      data.email is string && data.email.size() >= 3 && data.email.size() <= 120 &&
+      (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 120)) &&
+      data.role in ['super_admin', 'admin'] &&
+      data.createdAt is timestamp;
+    }
+
+    // 4. Collection Match Blocks
+
+    // Directory Listings: Publicly readable when published; full control for verified admins
+    match /listings/{listingId} {
+      allow get: if isValidId(listingId) && (existing().status == 'published' || isAdmin());
+      allow list: if resource.data.status == 'published' || isAdmin();
+      allow create: if isAdmin() && isValidId(listingId) && isValidListing(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(listingId) && isValidListing(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'category', 'name', 'wilayaCode', 'wilayaName', 'commune', 'address',
+            'phone', 'whatsapp', 'email', 'website', 'coordinates',
+            'descriptionFr', 'descriptionAr', 'descriptionEn',
+            'productsFr', 'productsAr', 'productsEn',
+            'hasDentalChairs', 'chairs', 'certifications', 'serviceWilayas',
+            'verified', 'featured', 'status', 'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['viewsCount', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['contactClicksCount', 'updatedAt'])
+        );
+      allow delete: if isAdmin() && isValidId(listingId);
+    }
+
+    // Sponsored Ads: Publicly readable when active; full control for verified admins
+    match /ads/{adId} {
+      allow get: if isValidId(adId) && (existing().active == true || isAdmin());
+      allow list: if resource.data.active == true || isAdmin();
+      allow create: if isAdmin() && isValidId(adId) && isValidAd(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(adId) && isValidAd(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'titleFr', 'titleAr', 'titleEn', 'subtitleFr', 'subtitleAr', 'subtitleEn',
+            'advertiserName', 'placement', 'targetCategory', 'targetWilaya', 'imageUrl',
+            'ctaLabelFr', 'ctaLabelAr', 'ctaLabelEn', 'ctaUrl', 'linkedListingId',
+            'active', 'priority', 'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['impressions', 'clicks', 'updatedAt'])
+        );
+      allow delete: if isAdmin() && isValidId(adId);
+    }
+
+    // Analytics Events: Validated telemetry events appendable on interaction, readable only by admins
+    match /analytics_events/{eventId} {
+      allow get, list: if isAdmin();
+      allow create: if isValidId(eventId) && isValidAnalyticsEvent(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // Partner Submissions: Publicly submittable (pending only), triaged & read only by admins
+    match /submissions/{submissionId} {
+      allow get, list: if isAdmin();
+      allow create: if isValidId(submissionId) && isValidSubmission(incoming()) &&
+        incoming().status == 'pending' &&
+        incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(submissionId) && isValidSubmission(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isAdmin() && isValidId(submissionId);
+    }
+
+    // Admin Users RBAC
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && ((isVerifiedUser() && request.auth.uid == uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isBootstrappedAdmin() && isValidId(uid) && isValidAdminUser(incoming(), uid) &&
+        incoming().createdAt == request.time;
+      allow update: if isBootstrappedAdmin() && isValidId(uid) && isValidAdminUser(incoming(), uid) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['role', 'displayName']);
+      allow delete: if isBootstrappedAdmin() && isValidId(uid) && uid != request.auth.uid;
+    }
+
+    // Startup connection validation sentinel
+    match /test/connection {
+      allow get: if true;
+    }
+  }
+}

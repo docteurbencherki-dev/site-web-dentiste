@@ -1,0 +1,8 @@
+{
+  "name": "OdontoDZ — Annuaire Dentaire Professionnel Algérie",
+  "description": "Plateforme professionnelle dédiée aux chirurgiens-dentistes en Algérie : fournisseurs par wilaya, fauteuils dentaires, laboratoires de prothèse, maintenance et centres de traitement des déchets médicaux DASRI.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

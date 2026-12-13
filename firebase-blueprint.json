@@ -1,0 +1,287 @@
+{
+  "entities": {
+    "Listing": {
+      "title": "Dental Directory Listing",
+      "description": "Verified B2B dental supplier, prosthesis laboratory, equipment repair technician, or medical waste disposal center in Algeria.",
+      "type": "object",
+      "properties": {
+        "category": {
+          "type": "string",
+          "enum": ["supplier", "lab", "repair", "waste", "furniture"],
+          "description": "Directory category"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "wilayaCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 2,
+          "pattern": "^(0[1-9]|[1-4][0-9]|5[0-8])$"
+        },
+        "wilayaName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "commune": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "address": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 240
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 40
+        },
+        "whatsapp": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "website": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "coordinates": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "descriptionFr": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 1000
+        },
+        "descriptionAr": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "descriptionEn": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "productsFr": {
+          "type": "array",
+          "description": "Items sold or services provided in French"
+        },
+        "productsAr": {
+          "type": "array",
+          "description": "Items sold or services provided in Arabic"
+        },
+        "productsEn": {
+          "type": "array",
+          "description": "Items sold or services provided in English"
+        },
+        "hasDentalChairs": {
+          "type": "boolean"
+        },
+        "chairs": {
+          "type": "array",
+          "description": "Dental chair units offered by this supplier"
+        },
+        "certifications": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "serviceWilayas": {
+          "type": "array",
+          "description": "Wilaya codes covered for mobile intervention or waste collection"
+        },
+        "verified": {
+          "type": "boolean"
+        },
+        "featured": {
+          "type": "boolean"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["published", "draft", "archived"]
+        },
+        "viewsCount": {
+          "type": "number"
+        },
+        "contactClicksCount": {
+          "type": "number"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "category",
+        "name",
+        "wilayaCode",
+        "wilayaName",
+        "address",
+        "phone",
+        "descriptionFr",
+        "hasDentalChairs",
+        "verified",
+        "featured",
+        "status",
+        "viewsCount",
+        "contactClicksCount",
+        "ownerId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdCampaign": {
+      "title": "Sponsored Ad Campaign",
+      "description": "Promotional banner or featured placement managed in the admin dashboard.",
+      "type": "object",
+      "properties": {
+        "titleFr": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "titleAr": { "type": "string", "maxLength": 120 },
+        "titleEn": { "type": "string", "maxLength": 120 },
+        "subtitleFr": { "type": "string", "maxLength": 240 },
+        "subtitleAr": { "type": "string", "maxLength": 240 },
+        "subtitleEn": { "type": "string", "maxLength": 240 },
+        "advertiserName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "placement": {
+          "type": "string",
+          "enum": ["hero_banner", "directory_top", "featured_chair"]
+        },
+        "targetCategory": {
+          "type": "string",
+          "enum": ["all", "supplier", "lab", "repair", "waste", "furniture"]
+        },
+        "targetWilaya": { "type": "string", "maxLength": 4 },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "ctaLabelFr": { "type": "string", "maxLength": 60 },
+        "ctaLabelAr": { "type": "string", "maxLength": 60 },
+        "ctaLabelEn": { "type": "string", "maxLength": 60 },
+        "ctaUrl": { "type": "string", "maxLength": 300 },
+        "linkedListingId": { "type": "string", "maxLength": 128 },
+        "active": { "type": "boolean" },
+        "priority": { "type": "number" },
+        "impressions": { "type": "number" },
+        "clicks": { "type": "number" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "titleFr",
+        "advertiserName",
+        "placement",
+        "targetCategory",
+        "targetWilaya",
+        "active",
+        "priority",
+        "impressions",
+        "clicks",
+        "ownerId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AnalyticsEvent": {
+      "title": "Directory Analytics Event",
+      "description": "Captured interaction telemetry for impressions, ad clicks, contact reveals, and wilaya searches.",
+      "type": "object",
+      "properties": {
+        "eventType": {
+          "type": "string",
+          "enum": ["directory_view", "ad_impression", "ad_click", "listing_view", "contact_reveal", "search_filter"]
+        },
+        "targetId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "category": {
+          "type": "string",
+          "enum": ["all", "supplier", "lab", "repair", "waste", "furniture"]
+        },
+        "wilayaCode": { "type": "string", "maxLength": 4 },
+        "language": { "type": "string", "enum": ["fr", "ar", "en"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["eventType", "targetId", "category", "wilayaCode", "language", "createdAt"]
+    },
+    "PartnerSubmission": {
+      "title": "Partner Listing Request",
+      "description": "Public request submitted by a supplier, dental lab, technician, or waste center for admin approval.",
+      "type": "object",
+      "properties": {
+        "businessName": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "category": { "type": "string", "enum": ["supplier", "lab", "repair", "waste", "furniture"] },
+        "wilayaCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 2,
+          "pattern": "^(0[1-9]|[1-4][0-9]|5[0-8])$"
+        },
+        "address": { "type": "string", "minLength": 4, "maxLength": 240 },
+        "phone": { "type": "string", "minLength": 6, "maxLength": 40 },
+        "email": { "type": "string", "maxLength": 120 },
+        "productsSummary": { "type": "string", "minLength": 4, "maxLength": 600 },
+        "hasDentalChairs": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "businessName",
+        "category",
+        "wilayaCode",
+        "address",
+        "phone",
+        "productsSummary",
+        "hasDentalChairs",
+        "status",
+        "createdAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "Admin Access Record",
+      "description": "Authorized platform administrator record.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["super_admin", "admin"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/listings/{listingId}": {
+      "schema": { "$ref": "#/entities/Listing" },
+      "description": "Publicly readable published dental directory listings; writable only by verified administrators."
+    },
+    "/ads/{adId}": {
+      "schema": { "$ref": "#/entities/AdCampaign" },
+      "description": "Publicly readable active sponsored ad campaigns; managed by verified administrators."
+    },
+    "/analytics_events/{eventId}": {
+      "schema": { "$ref": "#/entities/AnalyticsEvent" },
+      "description": "Append-only validated analytics events readable only by verified administrators."
+    },
+    "/submissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/PartnerSubmission" },
+      "description": "Partner directory application submissions readable and triaged only by verified administrators."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Role-based access control table for verified platform administrators."
+    }
+  }
+}
