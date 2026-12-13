@@ -139,6 +139,7 @@ export const PartnerSubmitModal: React.FC<PartnerSubmitModalProps> = ({
                   <option value="lab">{t.catLab}</option>
                   <option value="repair">{t.catRepair}</option>
                   <option value="waste">{t.catWaste}</option>
+                  <option value="formation">{t.catFormation}</option>
                 </select>
               </div>
 

@@ -640,6 +640,93 @@ export const SEED_LISTINGS: Omit<DirectoryListing, 'id' | 'createdAt' | 'updated
     contactClicksCount: 44,
     ownerId: 'seed',
   },
+  {
+    category: 'formation',
+    name: 'Académie Algérienne d’Implantologie & Prothèse (AAIP)',
+    wilayaCode: '16',
+    wilayaName: 'Alger',
+    commune: 'Hydra',
+    address: 'Hôtel El Aurassi & Centre de Conférences AAIP, Alger',
+    phone: '+213 550 88 14 20',
+    whatsapp: '+213 550 88 14 20',
+    email: 'inscriptions@aaip-formation.dz',
+    coordinates: '36.7689, 3.0498',
+    descriptionFr:
+      'Conférences nationales et ateliers pratiques (Hands-On) en implantologie guidée, greffe osseuse, chirurgie muco-gingivale et prothèse implanto-portée avec attestation FMC.',
+    descriptionAr:
+      'محاضرات ودورات تطبيقية في زراعة الأسنان الموجهة، تطعيم العظم، جراحة اللثة، والتركيبات فوق الزرعات مع شهادة تكوين مستمر.',
+    descriptionEn:
+      'National dental lectures and hands-on workshops in guided implantology, bone grafting, mucogingival surgery, and implant-supported prosthodontics.',
+    productsFr: [
+      'Cycle Implantologie Chirurgicale & Prothétique',
+      'Conférence Chirurgie Muco-Gingivale',
+      'Atelier Pratique Greffe Osseuse & Sinus Lift',
+      'Attestation de Formation Continue (FMC)',
+    ],
+    productsAr: [
+      'دورة زراعة الأسنان الجراحية والتعويضية',
+      'محاضرة جراحة اللثة والأنسجة الرخوة',
+      'ورشة تطبيقية لتطعيم العظم ورفع الجيب الفكي',
+      'شهادة تكوين طبي مستمر معتمدة',
+    ],
+    productsEn: [
+      'Surgical & Prosthetic Implantology Track',
+      'Mucogingival Surgery Lecture',
+      'Bone Grafting & Sinus Lift Hands-On',
+      'Continuing Education Certificate',
+    ],
+    hasDentalChairs: false,
+    certifications: 'Sessions mensuelles · Places limitées',
+    serviceWilayas: ['16', '09', '35', '15', '06', '31', '25'],
+    verified: true,
+    featured: true,
+    status: 'published',
+    viewsCount: 245,
+    contactClicksCount: 72,
+    ownerId: 'seed',
+  },
+  {
+    category: 'formation',
+    name: 'Symposium Endodontie & Esthétique Oran',
+    wilayaCode: '31',
+    wilayaName: 'Oran',
+    commune: 'Es-Sénia',
+    address: 'Palais des Congrès & Centre Médical Es-Sénia, 31000 Oran',
+    phone: '+213 662 45 19 80',
+    whatsapp: '+213 662 45 19 80',
+    email: 'contact@endo-symposium.dz',
+    coordinates: '35.6542, -0.6184',
+    descriptionFr:
+      'Journées scientifiques et séminaires pratiques dédiés à l’endodontie mécanisée sous microscope, stratification antérieure en composite et facettes céramiques.',
+    descriptionAr:
+      'أيام علمية وملتقيات تطبيقية حول علاج الجذور الآلي تحت المجهر، الترميم التجميلي بالكمبوزيت والوجوه الخزفية.',
+    descriptionEn:
+      'Scientific days and practical seminars focused on rotary endodontics under microscopy, anterior composite layering, and ceramic veneers.',
+    productsFr: [
+      'Séminaire Endodontie Mécanisée & Obturation 3D',
+      'Masterclass Facettes Céramiques & Collage',
+      'Atelier Photographie Dentaire Clinique',
+    ],
+    productsAr: [
+      'ندوة علاج الجذور الآلي والحشو ثلاثي الأبعاد',
+      'ماستر كلاس الفينير الخزفي واللصق',
+      'ورشة التصوير الفوتوغرافي السريري للأسنان',
+    ],
+    productsEn: [
+      'Rotary Endodontics & 3D Obturation Seminar',
+      'Ceramic Veneers & Bonding Masterclass',
+      'Clinical Dental Photography Workshop',
+    ],
+    hasDentalChairs: false,
+    certifications: 'Conférences & Travaux Pratiques',
+    serviceWilayas: ['31', '13', '22', '27', '46', '16', '25'],
+    verified: true,
+    featured: false,
+    status: 'published',
+    viewsCount: 194,
+    contactClicksCount: 53,
+    ownerId: 'seed',
+  },
 ];
 
 export const SEED_ADS: Omit<AdCampaign, 'id' | 'createdAt' | 'updatedAt'>[] = [

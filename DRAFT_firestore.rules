@@ -55,7 +55,7 @@ service cloud.firestore {
         'verified', 'featured', 'status', 'viewsCount', 'contactClicksCount',
         'ownerId', 'createdAt', 'updatedAt'
       ]) &&
-      data.category in ['supplier', 'lab', 'repair', 'waste', 'furniture'] &&
+      data.category in ['supplier', 'lab', 'repair', 'waste', 'furniture', 'formation'] &&
       data.name is string && data.name.size() >= 2 && data.name.size() <= 140 &&
       data.wilayaCode is string && data.wilayaCode.size() == 2 && data.wilayaCode.matches('^(0[1-9]|[1-4][0-9]|5[0-8])$') &&
       data.wilayaName is string && data.wilayaName.size() >= 2 && data.wilayaName.size() <= 60 &&
@@ -105,7 +105,7 @@ service cloud.firestore {
       (!('subtitleEn' in data) || (data.subtitleEn is string && data.subtitleEn.size() <= 240)) &&
       data.advertiserName is string && data.advertiserName.size() >= 2 && data.advertiserName.size() <= 120 &&
       data.placement in ['hero_banner', 'directory_top', 'featured_chair'] &&
-      data.targetCategory in ['all', 'supplier', 'lab', 'repair', 'waste', 'furniture'] &&
+      data.targetCategory in ['all', 'supplier', 'lab', 'repair', 'waste', 'furniture', 'formation'] &&
       data.targetWilaya is string && data.targetWilaya.size() >= 2 && data.targetWilaya.size() <= 4 &&
       (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 500)) &&
       (!('ctaLabelFr' in data) || (data.ctaLabelFr is string && data.ctaLabelFr.size() <= 60)) &&
@@ -127,7 +127,7 @@ service cloud.firestore {
       data.keys().hasOnly(['eventType', 'targetId', 'category', 'wilayaCode', 'language', 'createdAt']) &&
       data.eventType in ['directory_view', 'ad_impression', 'ad_click', 'listing_view', 'contact_reveal', 'search_filter'] &&
       data.targetId is string && data.targetId.size() >= 1 && data.targetId.size() <= 128 &&
-      data.category in ['all', 'supplier', 'lab', 'repair', 'waste', 'furniture'] &&
+      data.category in ['all', 'supplier', 'lab', 'repair', 'waste', 'furniture', 'formation'] &&
       data.wilayaCode is string && data.wilayaCode.size() >= 1 && data.wilayaCode.size() <= 4 &&
       data.language in ['fr', 'ar', 'en'] &&
       data.createdAt is timestamp;
@@ -143,7 +143,7 @@ service cloud.firestore {
         'email', 'productsSummary', 'hasDentalChairs', 'status', 'createdAt'
       ]) &&
       data.businessName is string && data.businessName.size() >= 2 && data.businessName.size() <= 140 &&
-      data.category in ['supplier', 'lab', 'repair', 'waste', 'furniture'] &&
+      data.category in ['supplier', 'lab', 'repair', 'waste', 'furniture', 'formation'] &&
       data.wilayaCode is string && data.wilayaCode.size() == 2 && data.wilayaCode.matches('^(0[1-9]|[1-4][0-9]|5[0-8])$') &&
       data.address is string && data.address.size() >= 4 && data.address.size() <= 240 &&
       data.phone is string && data.phone.size() >= 6 && data.phone.size() <= 40 &&
@@ -162,6 +162,20 @@ service cloud.firestore {
       (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 120)) &&
       data.role in ['super_admin', 'admin'] &&
       data.createdAt is timestamp;
+    }
+
+    function isValidSiteSettings(data) {
+      return data.keys().hasAll([
+        'adsEnabled', 'showHeroAd', 'showDirectoryAd', 'updatedBy', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'adsEnabled', 'showHeroAd', 'showDirectoryAd', 'updatedBy', 'updatedAt'
+      ]) &&
+      data.adsEnabled is bool &&
+      data.showHeroAd is bool &&
+      data.showDirectoryAd is bool &&
+      data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128 &&
+      data.updatedAt is timestamp;
     }
 
     // 4. Collection Match Blocks
@@ -247,6 +261,22 @@ service cloud.firestore {
         incoming().createdAt == existing().createdAt &&
         incoming().diff(existing()).affectedKeys().hasOnly(['role', 'displayName']);
       allow delete: if isBootstrappedAdmin() && isValidId(uid) && uid != request.auth.uid;
+    }
+
+    // Site Settings: Publicly readable single-document config; writable only by verified admins
+    match /site_settings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow list: if false;
+      allow create: if isAdmin() && settingId == 'ads' && isValidSiteSettings(incoming()) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && settingId == 'ads' && isValidSiteSettings(incoming()) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'adsEnabled', 'showHeroAd', 'showDirectoryAd', 'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if false;
     }
 
     // Startup connection validation sentinel

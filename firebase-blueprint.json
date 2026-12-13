@@ -7,7 +7,7 @@
       "properties": {
         "category": {
           "type": "string",
-          "enum": ["supplier", "lab", "repair", "waste", "furniture"],
+          "enum": ["supplier", "lab", "repair", "waste", "furniture", "formation"],
           "description": "Directory category"
         },
         "name": {
@@ -163,7 +163,7 @@
         },
         "targetCategory": {
           "type": "string",
-          "enum": ["all", "supplier", "lab", "repair", "waste", "furniture"]
+          "enum": ["all", "supplier", "lab", "repair", "waste", "furniture", "formation"]
         },
         "targetWilaya": { "type": "string", "maxLength": 4 },
         "imageUrl": { "type": "string", "maxLength": 500 },
@@ -207,7 +207,7 @@
         "targetId": { "type": "string", "minLength": 1, "maxLength": 128 },
         "category": {
           "type": "string",
-          "enum": ["all", "supplier", "lab", "repair", "waste", "furniture"]
+          "enum": ["all", "supplier", "lab", "repair", "waste", "furniture", "formation"]
         },
         "wilayaCode": { "type": "string", "maxLength": 4 },
         "language": { "type": "string", "enum": ["fr", "ar", "en"] },
@@ -221,7 +221,7 @@
       "type": "object",
       "properties": {
         "businessName": { "type": "string", "minLength": 2, "maxLength": 140 },
-        "category": { "type": "string", "enum": ["supplier", "lab", "repair", "waste", "furniture"] },
+        "category": { "type": "string", "enum": ["supplier", "lab", "repair", "waste", "furniture", "formation"] },
         "wilayaCode": {
           "type": "string",
           "minLength": 2,
@@ -260,6 +260,19 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["uid", "email", "role", "createdAt"]
+    },
+    "SiteSettings": {
+      "title": "Site Display Settings",
+      "description": "Publicly readable platform display configuration such as sponsored ad visibility, managed by verified administrators.",
+      "type": "object",
+      "properties": {
+        "adsEnabled": { "type": "boolean" },
+        "showHeroAd": { "type": "boolean" },
+        "showDirectoryAd": { "type": "boolean" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["adsEnabled", "showHeroAd", "showDirectoryAd", "updatedBy", "updatedAt"]
     }
   },
   "firestore": {
@@ -282,6 +295,10 @@
     "/admins/{uid}": {
       "schema": { "$ref": "#/entities/AdminUser" },
       "description": "Role-based access control table for verified platform administrators."
+    },
+    "/site_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "Platform-wide public display settings (e.g., ads visibility) managed exclusively by verified administrators."
     }
   }
 }

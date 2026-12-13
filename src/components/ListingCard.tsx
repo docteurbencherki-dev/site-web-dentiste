@@ -32,6 +32,8 @@ export const ListingCard: React.FC<ListingCardProps> = ({
       ? t.catRepair
       : listing.category === 'furniture'
       ? t.catFurniture
+      : listing.category === 'formation'
+      ? t.catFormation
       : t.catWaste;
 
   const description =
@@ -62,6 +64,8 @@ export const ListingCard: React.FC<ListingCardProps> = ({
       ? ASSET_IMAGES.wasteCenter
       : listing.category === 'furniture'
       ? ASSET_IMAGES.heroChair
+      : listing.category === 'formation'
+      ? ASSET_IMAGES.dentalLab
       : ASSET_IMAGES.heroChair);
 
   const mapsUrl = listing.coordinates
@@ -78,7 +82,7 @@ export const ListingCard: React.FC<ListingCardProps> = ({
   };
 
   return (
-    <article className="bg-[#E8F4F2] border-2 border-teal-700/45 rounded-xl overflow-hidden flex flex-col transition-transform duration-200 hover:-translate-y-0.5 hover:border-teal-700">
+    <article className="w-full min-w-0 bg-[#E8F4F2] border-2 border-teal-700/45 rounded-xl overflow-hidden flex flex-col transition-transform duration-200 hover:-translate-y-0.5 hover:border-teal-700">
       <div className="relative aspect-[4/3] bg-slate-100 border-b border-teal-700/20 overflow-hidden">
         <ResilientImage
           src={primaryImage}
@@ -95,7 +99,7 @@ export const ListingCard: React.FC<ListingCardProps> = ({
         )}
       </div>
 
-      <div className="p-6 flex-1 flex flex-col">
+      <div className="p-4 sm:p-6 flex-1 flex flex-col min-w-0">
         {/* Clean unboxed inline metadata with typographic separators */}
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
           <span className="font-mono font-medium text-teal-800 tabular-nums">
@@ -135,7 +139,7 @@ export const ListingCard: React.FC<ListingCardProps> = ({
 
         {contactVisible && (
           <div className="mt-4 pt-3 border-t border-teal-700/15 space-y-2 text-xs">
-            <div className="flex items-center justify-between gap-2 font-mono text-slate-900 tabular-nums">
+            <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-slate-900 tabular-nums">
               <span>{listing.phone}</span>
               {listing.coordinates && (
                 <span className="text-slate-500 text-[11px]">{listing.coordinates}</span>
@@ -173,17 +177,17 @@ export const ListingCard: React.FC<ListingCardProps> = ({
           </div>
         )}
 
-        <div className="mt-auto pt-5 flex items-center justify-between gap-3">
+        <div className="mt-auto pt-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           {!contactVisible ? (
             <button
               type="button"
               onClick={handleReveal}
-              className="px-3.5 py-2 text-xs font-medium text-white bg-teal-700 hover:bg-teal-800 rounded-lg transition-colors whitespace-nowrap shrink-0"
+              className="w-full sm:w-auto px-3.5 py-2.5 sm:py-2 text-xs font-medium text-white bg-teal-700 hover:bg-teal-800 rounded-lg transition-colors text-center whitespace-nowrap shrink-0"
             >
               {t.revealCoordinates}
             </button>
           ) : (
-            <span className="text-xs text-slate-600 font-mono tabular-nums">
+            <span className="text-xs text-slate-600 font-mono tabular-nums break-all">
               {listing.email || listing.commune || ''}
             </span>
           )}
@@ -191,7 +195,7 @@ export const ListingCard: React.FC<ListingCardProps> = ({
           <button
             type="button"
             onClick={() => onSelect(listing)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-900 bg-white border border-teal-700/25 hover:bg-teal-50 rounded-lg transition-colors whitespace-nowrap shrink-0"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 text-xs font-medium text-slate-900 bg-white border border-teal-700/25 hover:bg-teal-50 rounded-lg transition-colors whitespace-nowrap shrink-0"
           >
             <Eye className="w-3.5 h-3.5 text-slate-500" />
             {t.viewDetails}

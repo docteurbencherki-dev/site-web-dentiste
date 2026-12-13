@@ -7,6 +7,8 @@ export interface Translations {
   navRepair: string;
   navWaste: string;
   navFurniture: string;
+  navFormations: string;
+  navChairs: string;
   navAdmin: string;
   ctaSubmit: string;
   heroKicker: string;
@@ -28,6 +30,7 @@ export interface Translations {
   catRepair: string;
   catWaste: string;
   catFurniture: string;
+  catFormation: string;
   chairsGalleryTitle: string;
   chairsGallerySubtitle: string;
   chairsAvailableLabel: string;
@@ -72,6 +75,7 @@ export interface Translations {
   adminTabListings: string;
   adminTabSubmissions: string;
   adminTabAccess: string;
+  adminTabSettings: string;
   adminSeedCatalog: string;
   adminSeedingDone: string;
   statImpressions: string;
@@ -88,6 +92,14 @@ export interface Translations {
   adPlacement: string;
   adActive: string;
   adPaused: string;
+  adSettingsTitle: string;
+  adSettingsSubtitle: string;
+  adMasterToggleLabel: string;
+  adHeroToggleLabel: string;
+  adDirectoryToggleLabel: string;
+  adVisibleBadge: string;
+  adHiddenBadge: string;
+  adSettingsSaved: string;
   listingNew: string;
   listingEdit: string;
   saveBtn: string;
@@ -105,6 +117,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     navRepair: 'Maintenance',
     navWaste: 'Déchets DASRI',
     navFurniture: 'Mobilier dentaire',
+    navFormations: 'Formations',
+    navChairs: 'Les fauteuils',
     navAdmin: 'Administration',
     ctaSubmit: 'Référencer',
     heroKicker: 'Portail professionnel des chirurgiens-dentistes · 58 Wilayas',
@@ -127,6 +141,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     catRepair: 'Maintenance',
     catWaste: 'Déchets DASRI',
     catFurniture: 'Mobilier dentaire',
+    catFormation: 'Formations & Conférences',
     chairsGalleryTitle: 'Showroom Fauteuils Dentaires',
     chairsGallerySubtitle:
       'Comparez les unités de soins disponibles chez nos fournisseurs algériens avec photos, garanties et fiches techniques.',
@@ -174,6 +189,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     adminTabListings: 'Annuaire & Fauteuils',
     adminTabSubmissions: 'Demandes reçues',
     adminTabAccess: 'Accès Admin',
+    adminTabSettings: 'Paramètres',
     adminSeedCatalog: 'Initialiser le catalogue dans Firestore',
     adminSeedingDone: 'Catalogue initial synchronisé dans Firestore.',
     statImpressions: 'Impressions totales',
@@ -190,6 +206,15 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     adPlacement: 'Emplacement',
     adActive: 'Active',
     adPaused: 'En pause',
+    adSettingsTitle: 'Affichage des annonces sur le site',
+    adSettingsSubtitle:
+      'Activez ou masquez instantanément les annonces sponsorisées pour les visiteurs.',
+    adMasterToggleLabel: 'Afficher les annonces sponsorisées',
+    adHeroToggleLabel: 'Annonce sur la page d’accueil',
+    adDirectoryToggleLabel: 'Bannière annonce dans l’annuaire',
+    adVisibleBadge: 'Affichée',
+    adHiddenBadge: 'Masquée',
+    adSettingsSaved: 'Paramètres d’affichage des annonces mis à jour.',
     listingNew: 'Nouvelle fiche partenaire',
     listingEdit: 'Modifier la fiche',
     saveBtn: 'Enregistrer',
@@ -205,6 +230,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     navRepair: 'الصيانة',
     navWaste: 'النفايات الطبية',
     navFurniture: 'أثاث العيادات',
+    navFormations: 'التكوينات',
+    navChairs: 'كراسي الأسنان',
     navAdmin: 'لوحة التحكم',
     ctaSubmit: 'أضف نشاطك',
     heroKicker: 'المنصة المهنية لأطباء الأسنان · 58 ولاية',
@@ -227,6 +254,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     catRepair: 'التصليح والصيانة',
     catWaste: 'النفايات الطبية',
     catFurniture: 'أثاث العيادات',
+    catFormation: 'التكوينات والمحاضرات',
     chairsGalleryTitle: 'معرض كراسي الأسنان المتوفرة',
     chairsGallerySubtitle:
       'قارن وحدات علاج الأسنان المتوفرة لدى الموردين في الجزائر بالصور، الأسعار التقريبية، والضمان.',
@@ -274,6 +302,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     adminTabListings: 'الدليل والكراسي',
     adminTabSubmissions: 'طلبات التسجيل',
     adminTabAccess: 'صلاحيات الإدارة',
+    adminTabSettings: 'الإعدادات',
     adminSeedCatalog: 'مزامنة البيانات الأولية في Firestore',
     adminSeedingDone: 'تمت مزامنة الدليل والإعلانات الأولية في Firestore.',
     statImpressions: 'إجمالي المشاهدات',
@@ -290,6 +319,15 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     adPlacement: 'موقع الظهور',
     adActive: 'نشط',
     adPaused: 'متوقف',
+    adSettingsTitle: 'إعدادات ظهور الإعلانات على الموقع',
+    adSettingsSubtitle:
+      'تفعيل أو إخفاء الإعلانات الممولة (Annonces) عن الزوار في الصفحة الرئيسية والدليل.',
+    adMasterToggleLabel: 'تفعيل الإعلانات الممولة على الموقع',
+    adHeroToggleLabel: 'إعلان الصفحة الرئيسية',
+    adDirectoryToggleLabel: 'بانر الإعلان في صفحات الدليل',
+    adVisibleBadge: 'مفعّل وظاهر',
+    adHiddenBadge: 'مخفي',
+    adSettingsSaved: 'تم حفظ إعدادات ظهور الإعلانات.',
     listingNew: 'إضافة جهة جديدة',
     listingEdit: 'تعديل البيانات',
     saveBtn: 'حفظ التغييرات',
@@ -305,6 +343,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     navRepair: 'Repair Techs',
     navWaste: 'Medical Waste',
     navFurniture: 'Dental Furniture',
+    navFormations: 'Trainings',
+    navChairs: 'Dental Chairs',
     navAdmin: 'Admin Console',
     ctaSubmit: 'List Business',
     heroKicker: 'Professional Portal for Dental Surgeons · 58 Wilayas',
@@ -327,6 +367,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     catRepair: 'Equipment Repair',
     catWaste: 'Medical Waste',
     catFurniture: 'Dental Furniture',
+    catFormation: 'Trainings & Lectures',
     chairsGalleryTitle: 'Dental Chair Showroom',
     chairsGallerySubtitle:
       'Compare treatment units stocked by verified Algerian distributors with photos, warranties, and specifications.',
@@ -374,6 +415,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     adminTabListings: 'Listings & Chairs',
     adminTabSubmissions: 'Submissions',
     adminTabAccess: 'Admin Access',
+    adminTabSettings: 'Settings',
     adminSeedCatalog: 'Sync Initial Catalog to Firestore',
     adminSeedingDone: 'Initial catalog and campaigns synced to Firestore.',
     statImpressions: 'Total Impressions',
@@ -390,6 +432,15 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     adPlacement: 'Placement Slot',
     adActive: 'Active',
     adPaused: 'Paused',
+    adSettingsTitle: 'Site Announcement Visibility',
+    adSettingsSubtitle:
+      'Instantly enable or hide sponsored announcements across the homepage and directory.',
+    adMasterToggleLabel: 'Show sponsored announcements',
+    adHeroToggleLabel: 'Homepage hero announcement',
+    adDirectoryToggleLabel: 'Directory top announcement banner',
+    adVisibleBadge: 'Visible',
+    adHiddenBadge: 'Hidden',
+    adSettingsSaved: 'Announcement visibility settings saved.',
     listingNew: 'Add Directory Listing',
     listingEdit: 'Edit Listing',
     saveBtn: 'Save Changes',

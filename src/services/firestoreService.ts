@@ -31,7 +31,14 @@ import {
   Language,
   ListingCategory,
   PartnerSubmission,
+  SiteAdSettings,
 } from '../types';
+
+export const DEFAULT_AD_SETTINGS: SiteAdSettings = {
+  adsEnabled: true,
+  showHeroAd: true,
+  showDirectoryAd: true,
+};
 
 const trimTo = (value: string | undefined, max: number): string =>
   (value ?? '').trim().slice(0, max);
@@ -82,6 +89,43 @@ export async function fetchActiveAds(): Promise<AdCampaign[]> {
       .sort((a, b) => (b.priority || 0) - (a.priority || 0));
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function fetchSiteAdSettings(): Promise<SiteAdSettings> {
+  const path = 'site_settings/ads';
+  try {
+    const snap = await getDoc(doc(db, 'site_settings', 'ads'));
+    if (!snap.exists()) return DEFAULT_AD_SETTINGS;
+    const data = snap.data() as Partial<SiteAdSettings>;
+    return {
+      adsEnabled: data.adsEnabled ?? true,
+      showHeroAd: data.showHeroAd ?? true,
+      showDirectoryAd: data.showDirectoryAd ?? true,
+      updatedBy: data.updatedBy,
+      updatedAt: data.updatedAt,
+    };
+  } catch {
+    return DEFAULT_AD_SETTINGS;
+  }
+}
+
+export async function saveSiteAdSettings(
+  settings: Pick<SiteAdSettings, 'adsEnabled' | 'showHeroAd' | 'showDirectoryAd'>
+): Promise<void> {
+  const uid = auth.currentUser?.uid;
+  if (!uid) throw new Error('Authentication required');
+  const path = 'site_settings/ads';
+  try {
+    await setDoc(doc(db, 'site_settings', 'ads'), {
+      adsEnabled: Boolean(settings.adsEnabled),
+      showHeroAd: Boolean(settings.showHeroAd),
+      showDirectoryAd: Boolean(settings.showDirectoryAd),
+      updatedBy: uid,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
   }
 }
 

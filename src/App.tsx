@@ -1,19 +1,22 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { onAuthStateChanged, User } from 'firebase/auth';
-import { Search, ArrowUpRight, RotateCcw } from 'lucide-react';
+import { Search, ArrowUpRight, RotateCcw, Menu, X } from 'lucide-react';
 import { auth, testConnection } from './firebase';
 import {
   AdCampaign,
   DirectoryListing,
   Language,
   ListingCategory,
+  SiteAdSettings,
 } from './types';
 import { TRANSLATIONS } from './data/i18n';
 import { ALGERIA_WILAYAS, getWilayaLabel } from './data/wilayas';
 import { ASSET_IMAGES, SEED_ADS, SEED_LISTINGS } from './data/seedCatalog';
 import {
+  DEFAULT_AD_SETTINGS,
   fetchActiveAds,
   fetchPublishedListings,
+  fetchSiteAdSettings,
   recordAnalyticsEvent,
 } from './services/firestoreService';
 import { ListingCard } from './components/ListingCard';
@@ -32,6 +35,7 @@ export default function App() {
 
   const [listings, setListings] = useState<DirectoryListing[]>([]);
   const [ads, setAds] = useState<AdCampaign[]>([]);
+  const [adSettings, setAdSettings] = useState<SiteAdSettings>(DEFAULT_AD_SETTINGS);
   const [loadingData, setLoadingData] = useState(true);
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -40,6 +44,7 @@ export default function App() {
 
   const [selectedListing, setSelectedListing] = useState<DirectoryListing | null>(null);
   const [submitModalOpen, setSubmitModalOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const t = TRANSLATIONS[lang];
 
@@ -62,10 +67,13 @@ export default function App() {
   const loadPublicDirectory = useCallback(async () => {
     setLoadingData(true);
     try {
-      const [liveListings, liveAds] = await Promise.all([
+      const [liveListings, liveAds, liveAdSettings] = await Promise.all([
         fetchPublishedListings(),
         fetchActiveAds(),
+        fetchSiteAdSettings(),
       ]);
+
+      setAdSettings(liveAdSettings);
 
       if (liveListings.length > 0) {
         setListings(liveListings);
@@ -81,7 +89,7 @@ export default function App() {
 
       if (liveAds.length > 0) {
         setAds(liveAds);
-      } else {
+      } else if (liveListings.length === 0) {
         setAds(
           SEED_ADS.map((ad, idx) => ({
             ...ad,
@@ -89,6 +97,8 @@ export default function App() {
             isSeedPreview: true,
           }))
         );
+      } else {
+        setAds([]);
       }
     } catch {
       // Fallback to curated directory if Firestore is unreachable
@@ -118,6 +128,7 @@ export default function App() {
   const handleNavCategory = (cat: ListingCategory) => {
     setView('directory');
     setSelectedCategory(cat);
+    setMobileMenuOpen(false);
     recordAnalyticsEvent({
       eventType: 'search_filter',
       targetId: `nav_${cat}`,
@@ -136,6 +147,7 @@ export default function App() {
 
   const handleOpenChairsShowroom = () => {
     setView('chairs');
+    setMobileMenuOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -246,13 +258,14 @@ export default function App() {
     return items;
   }, [listings]);
 
-  // Active Hero & Directory Sponsored Ads
-  const heroAd = useMemo(
-    () => ads.find((a) => a.active && a.placement === 'hero_banner') || ads[0],
-    [ads]
-  );
+  // Active Hero & Directory Sponsored Ads (gated by Admin adSettings)
+  const heroAd = useMemo(() => {
+    if (!adSettings.adsEnabled || !adSettings.showHeroAd) return undefined;
+    return ads.find((a) => a.active && a.placement === 'hero_banner') || ads[0];
+  }, [ads, adSettings]);
 
   const directoryTopAd = useMemo(() => {
+    if (!adSettings.adsEnabled || !adSettings.showDirectoryAd) return undefined;
     return (
       ads.find(
         (a) =>
@@ -263,7 +276,7 @@ export default function App() {
       ) ||
       ads.find((a) => a.active && a.placement === 'directory_top')
     );
-  }, [ads, selectedCategory, selectedWilaya]);
+  }, [ads, adSettings, selectedCategory, selectedWilaya]);
 
   const getAdText = (ad: AdCampaign) => {
     const title =
@@ -302,6 +315,8 @@ export default function App() {
       ? t.catWaste
       : selectedCategory === 'furniture'
       ? t.catFurniture
+      : selectedCategory === 'formation'
+      ? t.catFormation
       : t.filterAllCategories;
 
   const backHomeLabel = lang === 'ar' ? 'الرئيسية' : lang === 'en' ? 'Home' : 'Accueil';
@@ -336,28 +351,41 @@ export default function App() {
   );
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8FAFB] text-slate-900">
+    <div className="min-h-screen flex flex-col bg-[#F8FAFB] text-slate-900 overflow-x-clip">
       {/* Strict 3-Zone Top Bar Contract (h-16 preserved) */}
       <header className="bg-white border-b border-slate-200 sticky top-0 z-40">
-        <div className="max-w-[1280px] mx-auto px-6 h-16 flex items-center justify-between gap-8">
-          {/* Zone 1: Brand + compact language switcher stacked within h-16 */}
-          <div className="flex flex-col items-start justify-center gap-1 shrink-0">
-            <a
-              href="#top"
-              onClick={(e) => {
-                e.preventDefault();
-                setView('home');
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
-              className="text-lg font-bold tracking-tight leading-none text-slate-900 whitespace-nowrap shrink-0"
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4 lg:gap-8">
+          {/* Zone 1: Mobile 3-line menu toggle (left of brand) + Brand & compact language switcher within h-16 */}
+          <div className="flex items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
+              aria-expanded={mobileMenuOpen}
+              className="lg:hidden p-1.5 -ms-1.5 text-slate-700 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors shrink-0"
             >
-              {t.brand}
-            </a>
-            {renderLangSwitcher()}
+              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
+
+            <div className="flex flex-col items-start justify-center gap-1 shrink-0">
+              <a
+                href="#top"
+                onClick={(e) => {
+                  e.preventDefault();
+                  setView('home');
+                  setMobileMenuOpen(false);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className="text-lg font-bold tracking-tight leading-none text-slate-900 whitespace-nowrap shrink-0"
+              >
+                {t.brand}
+              </a>
+              {renderLangSwitcher()}
+            </div>
           </div>
 
           {/* Zone 2: concise single-line nav links with Accueil left of Fournisseurs */}
-          <nav className="hidden lg:flex items-center gap-5 text-sm font-medium text-slate-600">
+          <nav className="hidden lg:flex items-center gap-3.5 xl:gap-5 text-[13px] xl:text-sm font-medium text-slate-600">
             <button
               type="button"
               onClick={() => {
@@ -382,6 +410,17 @@ export default function App() {
               }`}
             >
               {t.navSuppliers}
+            </button>
+            <button
+              type="button"
+              onClick={handleOpenChairsShowroom}
+              className={`hover:text-slate-900 hover:underline underline-offset-8 transition-colors whitespace-nowrap shrink-0 ${
+                view === 'chairs'
+                  ? 'text-teal-700 font-semibold underline underline-offset-8'
+                  : ''
+              }`}
+            >
+              {t.navChairs}
             </button>
             <button
               type="button"
@@ -429,6 +468,17 @@ export default function App() {
             </button>
             <button
               type="button"
+              onClick={() => handleNavCategory('formation')}
+              className={`hover:text-slate-900 hover:underline underline-offset-8 transition-colors whitespace-nowrap shrink-0 ${
+                view === 'directory' && selectedCategory === 'formation'
+                  ? 'text-teal-700 font-semibold underline underline-offset-8'
+                  : ''
+              }`}
+            >
+              {t.navFormations}
+            </button>
+            <button
+              type="button"
               onClick={() => {
                 setView('admin');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -447,115 +497,161 @@ export default function App() {
           <div className="shrink-0">
             <button
               type="button"
-              onClick={() => setSubmitModalOpen(true)}
+              onClick={() => {
+                setMobileMenuOpen(false);
+                setSubmitModalOpen(true);
+              }}
               className="px-4 py-2 text-xs font-medium text-white bg-teal-700 rounded-lg hover:bg-teal-800 transition-colors whitespace-nowrap shrink-0"
             >
               {t.ctaSubmit}
             </button>
           </div>
         </div>
+
       </header>
 
-      <main className="flex-1 flex flex-col">
+      {/* Mobile Side Drawer (شريط جانبي أسفل الشريط العلوي) */}
+      {mobileMenuOpen && (
+        <div
+          className="fixed inset-x-0 top-16 bottom-0 z-30 lg:hidden flex"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Mobile navigation"
+        >
+          {/* Backdrop */}
+          <div
+            className="fixed inset-x-0 top-16 bottom-0 bg-slate-950/45 backdrop-blur-[1px]"
+            onClick={() => setMobileMenuOpen(false)}
+            aria-hidden="true"
+          />
+
+          {/* Side Drawer Panel (options only, harmonized with app palette) */}
+          <aside className="relative z-10 w-64 max-w-[78vw] h-full bg-gradient-to-b from-[#DFEFEA] via-[#E8F4F2] to-[#D6EAE8] border-e-2 border-teal-700/35 shadow-2xl flex flex-col">
+            <nav className="flex-1 overflow-y-auto px-3 py-4 flex flex-col gap-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setView('home');
+                  setMobileMenuOpen(false);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className={`w-full text-start px-3.5 py-2.5 text-sm font-medium rounded-lg transition-colors ${
+                  view === 'home'
+                    ? 'bg-teal-700 text-white font-semibold shadow-sm'
+                    : 'text-slate-800 hover:bg-white/75 hover:text-teal-900'
+                }`}
+              >
+                {backHomeLabel}
+              </button>
+
+              <div className="my-1.5 border-t border-teal-800/15" />
+
+              {(
+                [
+                  { id: 'supplier', label: t.navSuppliers },
+                  { id: 'furniture', label: t.navFurniture },
+                  { id: 'lab', label: t.navLabs },
+                  { id: 'repair', label: t.navRepair },
+                  { id: 'waste', label: t.navWaste },
+                  { id: 'formation', label: t.navFormations },
+                ] as { id: ListingCategory; label: string }[]
+              ).map((cat) => {
+                const isActive = view === 'directory' && selectedCategory === cat.id;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => handleNavCategory(cat.id)}
+                    className={`w-full text-start px-3.5 py-2.5 text-sm font-medium rounded-lg transition-colors ${
+                      isActive
+                        ? 'bg-teal-700 text-white font-semibold shadow-sm'
+                        : 'text-slate-800 hover:bg-white/75 hover:text-teal-900'
+                    }`}
+                  >
+                    {cat.label}
+                  </button>
+                );
+              })}
+
+              <button
+                type="button"
+                onClick={handleOpenChairsShowroom}
+                className={`w-full text-start px-3.5 py-2.5 text-sm font-medium rounded-lg transition-colors ${
+                  view === 'chairs'
+                    ? 'bg-teal-700 text-white font-semibold shadow-sm'
+                    : 'text-slate-800 hover:bg-white/75 hover:text-teal-900'
+                }`}
+              >
+                {t.navChairs}
+              </button>
+
+              <div className="my-1.5 border-t border-teal-800/15" />
+
+              <button
+                type="button"
+                onClick={() => {
+                  setView('admin');
+                  setMobileMenuOpen(false);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className={`w-full text-start px-3.5 py-2.5 text-sm font-medium rounded-lg transition-colors ${
+                  view === 'admin'
+                    ? 'bg-teal-700 text-white font-semibold shadow-sm'
+                    : 'text-slate-700 hover:bg-white/75 hover:text-teal-900'
+                }`}
+              >
+                {t.navAdmin}
+              </button>
+            </nav>
+          </aside>
+        </div>
+      )}
+
+      <main className="flex-1 flex flex-col bg-[#a9d2ef]">
         {/* VIEW 1: CLEAN SINGLE-SCREEN HERO HOME (no extra content below) */}
         {view === 'home' && (
           <section
             id="top"
-            className="flex-1 bg-white flex flex-col justify-center"
+            className="flex-1 bg-gradient-to-br from-[#DFEFEA] via-[#E8F4F2] to-[#D6EAE8] flex flex-col justify-between lg:justify-center h-[calc(100dvh-4rem)] min-h-[480px] lg:h-auto lg:min-h-0 overflow-hidden lg:overflow-visible"
           >
-            <div className="max-w-[1280px] w-full mx-auto px-6 py-8 lg:py-12">
-              <div className="flex flex-wrap items-center justify-between gap-4 pb-8 border-b border-slate-100">
-                <p className="text-xs font-medium text-slate-600">{t.heroKicker}</p>
-
-                <button
-                  type="button"
-                  onClick={() => setView('admin')}
-                  className="lg:hidden px-3 py-1.5 text-xs font-medium text-slate-700 border border-slate-200 rounded-lg hover:bg-slate-50 whitespace-nowrap shrink-0"
-                >
-                  {t.navAdmin}
-                </button>
+            <div className="max-w-[1280px] w-full mx-auto px-4 py-3 sm:py-4 lg:px-6 lg:py-12 flex-1 lg:flex-none flex flex-col min-h-0">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 lg:pb-6 border-b border-teal-800/15 shrink-0">
+                <p className="text-[11px] sm:text-xs font-medium text-teal-950/80 leading-tight">
+                  {t.heroKicker}
+                </p>
               </div>
 
-              {/* Mobile quick category links */}
-              <div className="flex lg:hidden flex-wrap items-center gap-2 pt-4">
-                <button
-                  type="button"
-                  onClick={() => handleNavCategory('supplier')}
-                  className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 rounded-lg"
-                >
-                  {t.navSuppliers}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleNavCategory('furniture')}
-                  className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 rounded-lg"
-                >
-                  {t.navFurniture}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleNavCategory('lab')}
-                  className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 rounded-lg"
-                >
-                  {t.navLabs}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleNavCategory('repair')}
-                  className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 rounded-lg"
-                >
-                  {t.navRepair}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleNavCategory('waste')}
-                  className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 rounded-lg"
-                >
-                  {t.navWaste}
-                </button>
-              </div>
-
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch pt-8 lg:pt-10">
-                <div className="lg:col-span-6 flex flex-col justify-center space-y-6">
-                  <h1 className="text-3xl sm:text-4xl lg:text-[2.75rem] font-bold tracking-tight text-slate-900 leading-[1.15] text-balance">
+              <div className="flex-1 min-h-0 flex flex-col lg:grid lg:grid-cols-12 gap-3 sm:gap-4 lg:gap-10 items-stretch pt-3 lg:pt-10">
+                <div className="lg:col-span-6 shrink-0 flex flex-col justify-center space-y-2 sm:space-y-3 lg:space-y-6">
+                  <h1 className="text-[22px] sm:text-3xl lg:text-[2.75rem] font-bold tracking-tight text-slate-900 leading-[1.15] text-balance">
                     {t.heroTitle}
                   </h1>
-                  <p className="text-base text-slate-600 leading-relaxed max-w-xl">
+                  <p className="text-xs sm:text-sm lg:text-base text-slate-700 leading-snug lg:leading-relaxed max-w-xl line-clamp-3 sm:line-clamp-4 lg:line-clamp-none">
                     {t.heroSubtitle}
                   </p>
-
-                  <div className="flex flex-wrap items-center gap-3 pt-2">
-                    <button
-                      type="button"
-                      onClick={handleOpenChairsShowroom}
-                      className="px-5 py-2.5 text-sm font-medium text-white bg-teal-700 rounded-lg hover:bg-teal-800 transition-colors whitespace-nowrap shrink-0"
-                    >
-                      {t.heroCtaChairs}
-                    </button>
-                  </div>
                 </div>
 
                 {/* Hero Visual + Sponsored Ad Spotlight */}
-                <div className="lg:col-span-6">
-                  <div className="relative h-full min-h-[340px] lg:min-h-[420px] rounded-2xl overflow-hidden border border-slate-200 bg-slate-100">
+                <div className="flex-1 min-h-[140px] flex flex-col lg:block lg:min-h-0 lg:col-span-6">
+                  <div className="relative flex-1 w-full lg:h-full lg:min-h-[420px] rounded-xl lg:rounded-2xl overflow-hidden border-2 border-teal-700/35 bg-white">
                     <ResilientImage
                       src={heroAd?.imageUrl || ASSET_IMAGES.heroChair}
                       alt={heroAd ? getAdText(heroAd).title : t.brand}
                       fallbackTitle={t.brand}
-                      className="w-full h-full lg:h-full object-cover"
+                      className="absolute inset-0 w-full h-full object-cover"
                     />
                     {heroAd && (
-                      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/90 via-slate-950/55 to-transparent p-6 text-white">
-                        <p className="text-[11px] font-medium text-teal-200">
+                      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/90 via-slate-950/55 to-transparent p-3.5 sm:p-4 lg:p-6 text-white">
+                        <p className="text-[10px] lg:text-[11px] font-medium text-teal-200">
                           {t.sponsoredLabel} · {heroAd.advertiserName}
                         </p>
-                        <p className="mt-1 text-base font-semibold leading-snug">
+                        <p className="mt-0.5 lg:mt-1 text-sm lg:text-base font-semibold leading-snug line-clamp-2">
                           {getAdText(heroAd).title}
                         </p>
                         <button
                           type="button"
                           onClick={() => handleAdClick(heroAd)}
-                          className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-white underline underline-offset-4 hover:text-teal-200"
+                          className="mt-1.5 lg:mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-white underline underline-offset-4 hover:text-teal-200"
                         >
                           <span>{getAdText(heroAd).cta}</span>
                           <ArrowUpRight className="w-3.5 h-3.5" />
@@ -572,8 +668,8 @@ export default function App() {
         {/* SUB-VIEW WORKSPACE BAR (shown when in directory, chairs, or admin) */}
         {view !== 'home' && (
           <div className="bg-white border-b border-slate-200">
-            <div className="max-w-[1280px] mx-auto px-6 py-4 flex flex-wrap items-center justify-between gap-4">
-              <div className="flex items-center gap-2 text-sm">
+            <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+              <div className="flex items-center gap-2 text-sm whitespace-nowrap shrink-0">
                 <button
                   type="button"
                   onClick={() => setView('home')}
@@ -584,6 +680,53 @@ export default function App() {
                 <span className="text-slate-300" aria-hidden="true">/</span>
                 <span className="font-semibold text-slate-900">{activeSectionTitle}</span>
               </div>
+
+              {view === 'directory' && (
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full lg:w-auto lg:flex-1 lg:max-w-2xl min-w-0">
+                  {/* Search Input */}
+                  <div className="flex-1 relative min-w-0">
+                    <Search className="w-4 h-4 text-slate-400 absolute top-1/2 -translate-y-1/2 start-3 pointer-events-none" />
+                    <input
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder={t.filterSearchPlaceholder}
+                      className="w-full ps-9 pe-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-lg bg-slate-50/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-700"
+                    />
+                  </div>
+
+                  {/* Wilaya Selector (All 58 Wilayas) & Reset */}
+                  <div className="flex items-center gap-2 w-full sm:w-64 shrink-0 min-w-0">
+                    <select
+                      value={selectedWilaya}
+                      onChange={(e) => handleFilterWilaya(e.target.value)}
+                      aria-label={t.fieldWilaya}
+                      className="flex-1 min-w-0 w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-teal-700"
+                    >
+                      <option value="all">{t.filterAllWilayas}</option>
+                      {ALGERIA_WILAYAS.map((w) => (
+                        <option key={w.code} value={w.code}>
+                          {w.code} — {lang === 'ar' ? w.nameAr : lang === 'en' ? w.nameEn : w.nameFr}
+                        </option>
+                      ))}
+                    </select>
+
+                    {(selectedWilaya !== 'all' || searchQuery) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedWilaya('all');
+                          setSearchQuery('');
+                        }}
+                        aria-label={t.filterReset}
+                        className="p-2 text-slate-500 hover:text-slate-900 border border-slate-200 rounded-lg hover:bg-slate-50 shrink-0"
+                      >
+                        <RotateCcw className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -602,54 +745,7 @@ export default function App() {
 
         {/* VIEW 3: DIRECTORY CONTENT (Suppliers / Labs / Repair / Waste / All) */}
         {view === 'directory' && (
-          <section id="directory" className="max-w-[1280px] w-full mx-auto px-6 py-10 space-y-8">
-            {/* Interactive Filter Toolbar */}
-            <div className="bg-white border border-slate-200 rounded-xl p-5">
-              <div className="flex flex-col lg:flex-row gap-4 items-stretch lg:items-center">
-                {/* Search Input */}
-                <div className="flex-1 relative">
-                  <Search className="w-4 h-4 text-slate-400 absolute top-1/2 -translate-y-1/2 start-3.5 pointer-events-none" />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder={t.filterSearchPlaceholder}
-                    className="w-full ps-10 pe-4 py-2.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-700"
-                  />
-                </div>
-
-                {/* Wilaya Selector (All 58 Wilayas) & Reset */}
-                <div className="lg:w-80 flex items-center gap-2">
-                  <select
-                    value={selectedWilaya}
-                    onChange={(e) => handleFilterWilaya(e.target.value)}
-                    aria-label={t.fieldWilaya}
-                    className="flex-1 px-3.5 py-2.5 text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-teal-700"
-                  >
-                    <option value="all">{t.filterAllWilayas}</option>
-                    {ALGERIA_WILAYAS.map((w) => (
-                      <option key={w.code} value={w.code}>
-                        {w.code} — {lang === 'ar' ? w.nameAr : lang === 'en' ? w.nameEn : w.nameFr}
-                      </option>
-                    ))}
-                  </select>
-
-                  {(selectedWilaya !== 'all' || searchQuery) && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedWilaya('all');
-                        setSearchQuery('');
-                      }}
-                      aria-label={t.filterReset}
-                      className="p-2.5 text-slate-500 hover:text-slate-900 border border-slate-200 rounded-lg hover:bg-slate-50 shrink-0"
-                    >
-                      <RotateCcw className="w-4 h-4" />
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
+          <section id="directory" className="max-w-[1280px] w-full mx-auto px-3 sm:px-6 py-5 sm:py-8 space-y-5 sm:space-y-8">
 
             {/* Sponsored Ad Banner Slot (Directory Top) */}
             {directoryTopAd && (
@@ -662,8 +758,8 @@ export default function App() {
                     className="w-full h-full object-cover"
                   />
                 </div>
-                <div className="md:col-span-8 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-                  <div className="space-y-1.5">
+                <div className="md:col-span-8 p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-6">
+                  <div className="space-y-1.5 min-w-0">
                     <p className="text-xs font-medium text-teal-800">
                       {t.sponsoredLabel} · {directoryTopAd.advertiserName}
                     </p>
@@ -679,7 +775,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => handleAdClick(directoryTopAd)}
-                    className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors whitespace-nowrap shrink-0"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors whitespace-nowrap shrink-0"
                   >
                     <span>{getAdText(directoryTopAd).cta}</span>
                     <ArrowUpRight className="w-4 h-4" />
@@ -732,7 +828,7 @@ export default function App() {
 
         {/* VIEW 4: DEDICATED DENTAL CHAIRS SHOWROOM */}
         {view === 'chairs' && (
-          <section id="chairs-showroom" className="max-w-[1280px] w-full mx-auto px-6 py-10 space-y-8">
+          <section id="chairs-showroom" className="max-w-[1280px] w-full mx-auto px-3 sm:px-6 py-6 sm:py-10 space-y-6 sm:space-y-8">
             <div className="max-w-2xl space-y-2">
               <h2 className="text-2xl font-bold text-slate-900">{t.chairsGalleryTitle}</h2>
               <p className="text-sm text-slate-600 leading-relaxed">

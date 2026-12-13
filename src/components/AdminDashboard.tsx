@@ -13,6 +13,7 @@ import {
   Check,
   X,
   Database,
+  Settings,
 } from 'lucide-react';
 import { auth, BOOTSTRAPPED_ADMIN_EMAIL, googleProvider } from '../firebase';
 import {
@@ -25,11 +26,13 @@ import {
   Language,
   ListingCategory,
   PartnerSubmission,
+  SiteAdSettings,
 } from '../types';
 import { Translations } from '../data/i18n';
 import { ALGERIA_WILAYAS } from '../data/wilayas';
 import { ASSET_IMAGES } from '../data/seedCatalog';
 import {
+  DEFAULT_AD_SETTINGS,
   addAdminUser,
   approveSubmissionAndPublish,
   checkIsAdminUser,
@@ -37,12 +40,14 @@ import {
   fetchAllAdsForAdmin,
   fetchAllListingsForAdmin,
   fetchAnalyticsForAdmin,
+  fetchSiteAdSettings,
   fetchSubmissionsForAdmin,
   removeAdCampaign,
   removeAdminUser,
   removeListing,
   saveAdCampaign,
   saveListing,
+  saveSiteAdSettings,
   seedInitialCatalogToFirestore,
   updateSubmissionStatus,
 } from '../services/firestoreService';
@@ -56,7 +61,7 @@ interface AdminDashboardProps {
   onBackToDirectory: () => void;
 }
 
-type AdminTab = 'analytics' | 'ads' | 'listings' | 'submissions' | 'access';
+type AdminTab = 'analytics' | 'ads' | 'listings' | 'submissions' | 'settings' | 'access';
 
 const IMAGE_PRESETS = [
   { label: 'Fauteuil Showroom', url: ASSET_IMAGES.heroChair },
@@ -86,6 +91,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [analytics, setAnalytics] = useState<AnalyticsEventRecord[]>([]);
   const [submissions, setSubmissions] = useState<PartnerSubmission[]>([]);
   const [adminUsers, setAdminUsers] = useState<AdminUserRecord[]>([]);
+  const [adSettings, setAdSettings] = useState<SiteAdSettings>(DEFAULT_AD_SETTINGS);
 
   // Ad Form State
   const [editingAdId, setEditingAdId] = useState<string | null>(null);
@@ -163,18 +169,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     if (!isAdmin) return;
     setLoading(true);
     try {
-      const [lstRes, adRes, evRes, subRes, admRes] = await Promise.all([
+      const [lstRes, adRes, evRes, subRes, admRes, settingsRes] = await Promise.all([
         fetchAllListingsForAdmin(),
         fetchAllAdsForAdmin(),
         fetchAnalyticsForAdmin(),
         fetchSubmissionsForAdmin(),
         fetchAdminUsers(),
+        fetchSiteAdSettings(),
       ]);
       setListings(lstRes);
       setAds(adRes);
       setAnalytics(evRes);
       setSubmissions(subRes);
       setAdminUsers(admRes);
+      setAdSettings(settingsRes);
     } finally {
       setLoading(false);
     }
@@ -235,6 +243,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       repair: 0,
       waste: 0,
       furniture: 0,
+      formation: 0,
     };
     listings.forEach((l) => {
       byCategory[l.category] += l.viewsCount || 1;
@@ -359,6 +368,28 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     try {
       await removeAdCampaign(adId);
       await loadAllAdminData();
+      onDataUpdated();
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleToggleAdSetting = async (
+    patch: Partial<Pick<SiteAdSettings, 'adsEnabled' | 'showHeroAd' | 'showDirectoryAd'>>
+  ) => {
+    const next: SiteAdSettings = {
+      ...adSettings,
+      ...patch,
+    };
+    setAdSettings(next);
+    setLoading(true);
+    try {
+      await saveSiteAdSettings({
+        adsEnabled: next.adsEnabled,
+        showHeroAd: next.showHeroAd,
+        showDirectoryAd: next.showDirectoryAd,
+      });
+      setStatusBanner(t.adSettingsSaved);
       onDataUpdated();
     } finally {
       setLoading(false);
@@ -637,6 +668,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             { id: 'ads', label: t.adminTabAds, icon: Megaphone },
             { id: 'listings', label: t.adminTabListings, icon: Building2 },
             { id: 'submissions', label: `${t.adminTabSubmissions} (${stats.pendingSubs})`, icon: Inbox },
+            { id: 'settings', label: t.adminTabSettings, icon: Settings },
             ...(user.email === BOOTSTRAPPED_ADMIN_EMAIL
               ? [{ id: 'access' as const, label: t.adminTabAccess, icon: Shield }]
               : []),
@@ -695,6 +727,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     ['lab', t.catLab],
                     ['repair', t.catRepair],
                     ['waste', t.catWaste],
+                    ['formation', t.catFormation],
                   ] as [ListingCategory, string][]
                 ).map(([cat, label]) => {
                   const val = stats.byCategory[cat] || 0;
@@ -789,6 +822,48 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       {/* TAB 2: ADS MANAGER */}
       {activeTab === 'ads' && (
         <div className="space-y-6">
+          {/* Quick Global Ad Visibility Control */}
+          <div className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900">{t.adSettingsTitle}</h3>
+              <p className="text-xs text-slate-600 mt-0.5">{t.adSettingsSubtitle}</p>
+            </div>
+            <div className="flex items-center gap-3 shrink-0">
+              <span
+                className={`text-xs font-medium px-2.5 py-1 rounded-md ${
+                  adSettings.adsEnabled
+                    ? 'bg-emerald-50 text-emerald-800'
+                    : 'bg-slate-100 text-slate-700'
+                }`}
+              >
+                {adSettings.adsEnabled ? t.adVisibleBadge : t.adHiddenBadge}
+              </span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={adSettings.adsEnabled}
+                aria-label={t.adMasterToggleLabel}
+                disabled={loading}
+                onClick={() => handleToggleAdSetting({ adsEnabled: !adSettings.adsEnabled })}
+                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                  adSettings.adsEnabled ? 'bg-teal-700' : 'bg-slate-300'
+                }`}
+              >
+                <span
+                  className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                    adSettings.adsEnabled
+                      ? lang === 'ar'
+                        ? '-translate-x-6'
+                        : 'translate-x-6'
+                      : lang === 'ar'
+                      ? '-translate-x-1'
+                      : 'translate-x-1'
+                  }`}
+                />
+              </button>
+            </div>
+          </div>
+
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-semibold text-slate-900">{t.adminTabAds}</h2>
             <button
@@ -899,6 +974,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     <option value="lab">{t.catLab}</option>
                     <option value="repair">{t.catRepair}</option>
                     <option value="waste">{t.catWaste}</option>
+                    <option value="formation">{t.catFormation}</option>
                   </select>
                 </div>
                 <div>
@@ -1118,6 +1194,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     <option value="lab">{t.catLab}</option>
                     <option value="repair">{t.catRepair}</option>
                     <option value="waste">{t.catWaste}</option>
+                    <option value="formation">{t.catFormation}</option>
                   </select>
                 </div>
                 <div>
@@ -1537,7 +1614,80 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         </div>
       )}
 
-      {/* TAB 5: ADMIN ACCESS */}
+      {/* TAB 5: SETTINGS (AD VISIBILITY) */}
+      {activeTab === 'settings' && (
+        <div className="max-w-3xl bg-white border border-slate-200 rounded-xl p-6 space-y-6">
+          <div className="border-b border-slate-100 pb-4">
+            <h2 className="text-lg font-semibold text-slate-900">{t.adSettingsTitle}</h2>
+            <p className="mt-1 text-sm text-slate-600">{t.adSettingsSubtitle}</p>
+          </div>
+
+          <div className="divide-y divide-slate-100">
+            {[
+              {
+                key: 'adsEnabled' as const,
+                label: t.adMasterToggleLabel,
+                checked: adSettings.adsEnabled,
+                disabled: loading,
+              },
+              {
+                key: 'showHeroAd' as const,
+                label: t.adHeroToggleLabel,
+                checked: adSettings.showHeroAd,
+                disabled: loading || !adSettings.adsEnabled,
+              },
+              {
+                key: 'showDirectoryAd' as const,
+                label: t.adDirectoryToggleLabel,
+                checked: adSettings.showDirectoryAd,
+                disabled: loading || !adSettings.adsEnabled,
+              },
+            ].map((item) => {
+              const effectiveOn =
+                item.key === 'adsEnabled' ? item.checked : adSettings.adsEnabled && item.checked;
+              return (
+                <div
+                  key={item.key}
+                  className="py-4 flex items-center justify-between gap-4"
+                >
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium text-slate-900">{item.label}</p>
+                    <p className="text-xs text-slate-500">
+                      {effectiveOn ? t.adVisibleBadge : t.adHiddenBadge}
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={item.checked}
+                    aria-label={item.label}
+                    disabled={item.disabled}
+                    onClick={() => handleToggleAdSetting({ [item.key]: !item.checked })}
+                    className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors shrink-0 ${
+                      item.disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
+                    } ${effectiveOn ? 'bg-teal-700' : 'bg-slate-300'}`}
+                  >
+                    <span
+                      className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                        item.checked
+                          ? lang === 'ar'
+                            ? '-translate-x-6'
+                            : 'translate-x-6'
+                          : lang === 'ar'
+                          ? '-translate-x-1'
+                          : 'translate-x-1'
+                      }`}
+                    />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 6: ADMIN ACCESS */}
       {activeTab === 'access' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <form

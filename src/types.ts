@@ -1,6 +1,6 @@
 export type Language = 'fr' | 'ar' | 'en';
 
-export type ListingCategory = 'supplier' | 'lab' | 'repair' | 'waste' | 'furniture';
+export type ListingCategory = 'supplier' | 'lab' | 'repair' | 'waste' | 'furniture' | 'formation';
 
 export type AdPlacement = 'hero_banner' | 'directory_top' | 'featured_chair';
 
@@ -111,4 +111,12 @@ export interface AdminUserRecord {
   displayName?: string;
   role: 'super_admin' | 'admin';
   createdAt?: unknown;
+}
+
+export interface SiteAdSettings {
+  adsEnabled: boolean;
+  showHeroAd: boolean;
+  showDirectoryAd: boolean;
+  updatedBy?: string;
+  updatedAt?: unknown;
 }

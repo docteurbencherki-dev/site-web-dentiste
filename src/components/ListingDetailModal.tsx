@@ -47,6 +47,8 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
       ? t.catRepair
       : listing.category === 'furniture'
       ? t.catFurniture
+      : listing.category === 'formation'
+      ? t.catFormation
       : t.catWaste;
 
   const mapsUrl = listing.coordinates
