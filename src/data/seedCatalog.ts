@@ -1,12 +1,27 @@
 import { AdCampaign, DirectoryListing } from '../types';
+import heroChairImg from '../assets/images/hero_dental_chair_1797147614254.jpg';
+import europeanChairImg from '../assets/images/chair_european_unit_1797147613958.jpg';
+import compactChairImg from '../assets/images/chair_compact_ergonomic_1797147615223.jpg';
+import dentalLabImg from '../assets/images/dental_lab_cadcam_1797147615766.jpg';
+import repairBenchImg from '../assets/images/dental_equipment_repair_1797147614128.jpg';
+import wasteCenterImg from '../assets/images/medical_waste_center_1797147614009.jpg';
 
 export const ASSET_IMAGES = {
-  heroChair: '/src/assets/images/hero_dental_chair_1797147614254.jpg',
-  europeanChair: '/src/assets/images/chair_european_unit_1797147613958.jpg',
-  compactChair: '/src/assets/images/chair_compact_ergonomic_1797147615223.jpg',
-  dentalLab: '/src/assets/images/dental_lab_cadcam_1797147615766.jpg',
-  repairBench: '/src/assets/images/dental_equipment_repair_1797147614128.jpg',
-  wasteCenter: '/src/assets/images/medical_waste_center_1797147614009.jpg',
+  heroChair: heroChairImg,
+  europeanChair: europeanChairImg,
+  compactChair: compactChairImg,
+  dentalLab: dentalLabImg,
+  repairBench: repairBenchImg,
+  wasteCenter: wasteCenterImg,
+};
+
+export const LEGACY_ASSET_MAP: Record<string, string> = {
+  '/src/assets/images/hero_dental_chair_1797147614254.jpg': heroChairImg,
+  '/src/assets/images/chair_european_unit_1797147613958.jpg': europeanChairImg,
+  '/src/assets/images/chair_compact_ergonomic_1797147615223.jpg': compactChairImg,
+  '/src/assets/images/dental_lab_cadcam_1797147615766.jpg': dentalLabImg,
+  '/src/assets/images/dental_equipment_repair_1797147614128.jpg': repairBenchImg,
+  '/src/assets/images/medical_waste_center_1797147614009.jpg': wasteCenterImg,
 };
 
 export const SEED_LISTINGS: Omit<DirectoryListing, 'id' | 'createdAt' | 'updatedAt'>[] = [
